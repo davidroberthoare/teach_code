@@ -83,7 +83,7 @@ export class Workspace {
         if (!this.active) return;
         this.states.set(this.active, this.view.state);
         if (tr.docChanged && !this.silent) this.onChange?.(this.active);
-        if (tr.docChanged || tr.selection) this.onCursor?.();
+        if ((tr.docChanged || tr.selection) && !this.silent) this.onCursor?.();
       },
     });
   }
@@ -319,6 +319,18 @@ export function makeDock(container, panels, storageKey) {
       return { element, init: () => { const body = elements.get(id); if (body) element.append(body); } };
     },
     createTabComponent: ({ name }) => {
+      if (name === 'peek') {
+        // Own tab so it can be coloured; keeps a close button.
+        const label = el('span', {});
+        let panel;
+        const close = el('button', { title: 'Stop peeking', onpointerdown: (e) => e.preventDefault(), onclick: () => panel.close() }, '×');
+        const element = el('div', { class: 'fixed-tab peek-tab' }, label, close);
+        return { element, init: ({ title, api: tabApi }) => {
+          panel = tabApi;
+          label.textContent = title;
+          tabApi.onDidTitleChange((e) => (label.textContent = e.title));
+        } };
+      }
       if (name !== 'fixed') return undefined;
       const element = el('div', { class: 'fixed-tab' });
       return { element, init: ({ title }) => (element.textContent = title) };
@@ -435,6 +447,25 @@ export function pickZip(onFiles) {
 }
 
 // ---------- chat ----------
+/** Message text with web addresses made clickable. Only http(s); everything else stays plain text. */
+export function linkify(text) {
+  return text.split(/(\b(?:https?:\/\/|www\.)[^\s<>"']+)/gi).flatMap((part, i) => {
+    if (i % 2 === 0) return [part];
+    // Leave sentence punctuation, and any unmatched closing bracket, outside the link.
+    let url = part;
+    const count = (c) => url.split(c).length - 1;
+    for (;;) {
+      const last = url.at(-1);
+      const open = { ')': '(', ']': '[', '}': '{' }[last];
+      if (!'.,;:!?'.includes(last) && !(open && count(last) > count(open))) break;
+      url = url.slice(0, -1);
+    }
+    const href = /^www\./i.test(url) ? `https://${url}` : url;
+    if (!URL.canParse(href)) return [part];
+    return [el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, url), part.slice(url.length)];
+  });
+}
+
 export class Chat {
   constructor(onSend) {
     this.list = el('div', { class: 'log' });
@@ -452,7 +483,7 @@ export class Chat {
       }, this.input, el('button', {}, 'Send')));
   }
   line(who, text, mine) {
-    return el('div', { class: `line${mine ? ' mine' : ''}` }, el('b', {}, `${who}: `), text);
+    return el('div', { class: `line${mine ? ' mine' : ''}` }, el('b', {}, `${who}: `), ...linkify(text));
   }
   add(who, text, mine) {
     this.list.append(this.line(who, text, mine));

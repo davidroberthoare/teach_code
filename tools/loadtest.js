@@ -137,6 +137,15 @@ try {
   teacher.emit('t:kick', { clientId: 'c3' });
   await got;
 
+  // A teacher's highlight reaches only the student being peeked at.
+  let strays = 0;
+  students[4].s.on('mark', () => strays++);
+  teacher.emit('t:peek', { clientId: 'c6' });
+  const marked = next(students[6].s, 'mark');
+  teacher.emit('t:mark', { lessonId: t.live, path: 'script.js', ranges: [[0, 2]] });
+  assert.deepEqual((await marked).ranges, [[0, 2]]);
+  assert.equal(strays, 0);
+
   console.log(`PASS (rooms isolated): 30 students, 500 edits delivered to all in ${Date.now() - started} ms`);
 } finally {
   sockets.forEach((s) => s.close());

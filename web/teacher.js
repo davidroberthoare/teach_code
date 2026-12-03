@@ -112,9 +112,24 @@ export function startTeacher(socket, roomId, key) {
 
   const notice = el('div', { class: 'notice', hidden: true });
   chat.header.after(notice);
-  const peekCode = new Workspace({ readOnly: true });
+  let lastMark = '';
+  let markTimer = null;
+  function sendMark() {
+    clearTimeout(markTimer);
+    markTimer = setTimeout(() => {
+      if (!peekId || !peekLesson || !peekCode.active) return;
+      const ranges = peekCode.ranges().filter(([a, h]) => a !== h); // only real selections
+      const mark = { lessonId: peekLesson, path: peekCode.active, ranges };
+      const key = ranges.length ? JSON.stringify(mark) : '';
+      if (key === lastMark) return;
+      lastMark = key;
+      socket.emit('t:mark', mark);
+    }, 120);
+  }
+  const peekCode = new Workspace({ readOnly: true, onCursor: sendMark });
   const peekPreview = new Preview(() => peekCode.files());
-  const peekEl = el('div', { class: 'peek' }, el('div', {}, peekCode.el), el('div', {}, peekPreview.el), el('div', {}, peekPreview.consoleEl));
+  const peekBanner = el('div', { class: 'peek-banner' });
+  const peekEl = el('div', { class: 'peek' }, peekBanner, el('div', {}, peekCode.el), el('div', {}, peekPreview.el), el('div', {}, peekPreview.consoleEl));
   let peekLesson = null;
 
   const dock = makeDock(document.getElementById('dock'), [
@@ -161,17 +176,19 @@ export function startTeacher(socket, roomId, key) {
   function openPeek(clientId) {
     peekId = clientId;
     peekLesson = null;
+    lastMark = '';
     peekCode.setFiles({ 'index.html': '<!-- waiting for their code… -->' });
     peekPreview.holder.replaceChildren();
     peekPreview.log.replaceChildren();
     const title = `Peek: ${nameOf(clientId)}`;
+    peekBanner.textContent = `👁 Viewing ${nameOf(clientId)}’s work (read-only)`;
     dock.elements.set('peek', peekEl);
     const existing = dock.api.getPanel('peek');
     if (existing) {
       existing.api.setTitle(title);
       existing.api.setActive();
     } else {
-      dock.api.addPanel({ id: 'peek', component: 'peek', title, position: { referencePanel: dock.api.getPanel('code') ? 'code' : undefined, direction: 'within' } });
+      dock.api.addPanel({ id: 'peek', component: 'peek', tabComponent: 'peek', title, position: { referencePanel: dock.api.getPanel('code') ? 'code' : undefined, direction: 'within' } });
     }
     socket.emit('t:peek', { clientId });
     render();
@@ -270,8 +287,8 @@ export function startTeacher(socket, roomId, key) {
     studentsEl.replaceChildren(
       el('div', { class: 'bar' }, `${roster.length} connected`),
       ...roster.map((s) =>
-        el('div', { class: `row${s.clientId === peekId ? ' on' : ''}` },
-          el('button', { class: 'name', title: 'Peek at their work', onclick: () => openPeek(s.clientId) }, s.name),
+        el('div', { class: `row${s.clientId === peekId ? ' peeked' : ''}` },
+          el('button', { class: 'name', title: 'Peek at their work', onclick: () => openPeek(s.clientId) }, s.clientId === peekId ? `👁 ${s.name}` : s.name),
           s.hand ? el('button', { title: 'Lower hand', onclick: () => socket.emit('t:lower', { clientId: s.clientId }) }, '✋') : null,
           el('button', { title: 'Chat', onclick: () => { chatWith = s.clientId; showPane('chat', true); chat.input.focus(); } }, unread.has(s.clientId) ? '💬 new' : '💬'),
           el('button', { title: 'Disconnect', onclick: () => confirm(`Disconnect ${s.name}?`) && socket.emit('t:kick', { clientId: s.clientId }) }, '×'))));

@@ -257,6 +257,12 @@ io.on('connection', (socket) => {
     if (socket.data.peek) io.to(to(`s:${socket.data.peek}`)).emit('peek', true);
   });
 
+  // Text the teacher selects while peeking is highlighted for that student only.
+  on('t:mark', 'teacher', ({ lessonId, path, ranges }) => {
+    const ok = Array.isArray(ranges) && ranges.length <= 20 && ranges.every((r) => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger));
+    if (ok && socket.data.peek) io.to(to(`s:${socket.data.peek}`)).emit('mark', { lessonId: str(lessonId, 20), path: str(path, 60), ranges });
+  });
+
   on('t:kick', 'teacher', ({ clientId }) => {
     for (const s of theirSockets(clientId)) {
       s.emit('kicked');

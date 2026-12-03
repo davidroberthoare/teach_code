@@ -159,6 +159,7 @@ export async function startStudent(socket, roomId) {
     if (switched) {
       if (saveTimer) save();
       myLesson = id;
+      mine.remote = null;
       const work = read(workKey(id), null);
       mine.setFiles(work ?? lesson.starter);
       saved.textContent = work ? 'saved' : '';
@@ -189,7 +190,7 @@ export async function startStudent(socket, roomId) {
       status.textContent = err.message;
     }
   });
-  socket.on('disconnect', () => { peeking = false; status.textContent = 'disconnected – your work is still saved here'; });
+  socket.on('disconnect', () => { peeking = false; mine.showRemote(null, []); status.textContent = 'disconnected – your work is still saved here'; });
   socket.on('kicked', () => (status.textContent = 'The teacher disconnected you. Reload to rejoin.'));
   socket.on('room', (next) => {
     const moved = next.live !== room.live;
@@ -224,7 +225,14 @@ export async function startStudent(socket, roomId) {
     theirs.showRemote(path, ranges, followFile);
   });
   socket.on('run', ({ lessonId: id }) => { if (id === lessonId) theirPreview.run(); });
-  socket.on('peek', (on) => { peeking = on; sendPeek(); });
+  const clearMark = () => mine.showRemote(null, []);
+  socket.on('peek', (on) => { peeking = on; if (!on) clearMark(); sendPeek(); });
+  socket.on('mark', ({ lessonId: id, path, ranges }) => {
+    if (id !== myLesson) return;
+    mine.showRemote(path, ranges, true);
+    // Don't pull the student away from what they're typing.
+    if (ranges.length && mine.active !== path) toast(`The teacher highlighted something in ${path}`);
+  });
   socket.on('hand', setHand);
   socket.on('chat', (m) => {
     const fromTeacher = m.from === 'teacher';
