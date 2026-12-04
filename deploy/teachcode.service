@@ -1,0 +1,22 @@
+# systemd unit that keeps the teach_code Node server running.
+# Install: sudo cp teachcode.service /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now teachcode
+# Logs (including the room links printed at start): journalctl -u teachcode -f
+[Unit]
+Description=teach_code live-coding classroom
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/vhosts/teachcode.drhmedia.net
+ExecStart=/usr/bin/node server/index.js
+Environment=NODE_ENV=production
+Environment=PORT=8137
+Environment=PUBLIC_URL=https://teachcode.drhmedia.net
+Environment=DATA_DIR=/var/www/vhosts/teachcode.drhmedia.net/data
+User=www-data
+Group=www-data
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
