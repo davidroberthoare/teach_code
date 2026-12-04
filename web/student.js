@@ -1,4 +1,4 @@
-import { el, request, toast, Workspace, Preview, makeDock, fontButtons, downloadZip, pickZip, Chat } from '/common.js';
+import { el, request, toast, Workspace, Preview, makeDock, fontButtons, wrapButton, downloadZip, pickZip, Chat } from '/common.js';
 
 const read = (key, fallback) => {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -134,6 +134,7 @@ export async function startStudent(socket, roomId) {
       changed();
     }) }, 'Open work'),
     fontButtons(),
+    wrapButton(),
     el('button', { onclick: () => { save(); dock.reset(); } }, 'Reset layout'));
   document.getElementById('foot').remove();
 

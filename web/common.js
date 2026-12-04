@@ -64,6 +64,11 @@ const remoteField = StateField.define({
   provide: (field) => EditorView.decorations.from(field),
 });
 
+// ---------- word wrap (one setting for every editor in this browser) ----------
+let wrapOn = localStorage.getItem('tc:wrap') === '1';
+const workspaces = new Set();
+const wrapExt = () => (wrapOn ? EditorView.lineWrapping : []);
+
 /** File tabs plus one CodeMirror view. Each file keeps its own state (and undo history). */
 export class Workspace {
   constructor({ readOnly = false, onChange, onSelect, onCursor, onAdd, onDelete } = {}) {
@@ -73,6 +78,8 @@ export class Workspace {
     this.active = null;
     this.copyBlocked = false;
     this.guard = new Compartment();
+    this.wrapper = new Compartment();
+    workspaces.add(this);
     this.tabs = el('div', { class: 'tabs' });
     this.host = el('div', { class: 'editor' });
     this.el = el('div', { class: `workspace${readOnly ? ' readonly' : ''}` }, this.tabs, this.host);
@@ -103,6 +110,7 @@ export class Workspace {
       doc: text,
       extensions: [
         this.guard.of(this.guardExt()),
+        this.wrapper.of(wrapExt()),
         basicSetup,
         remoteField,
         keymap.of([indentWithTab]),
@@ -117,6 +125,13 @@ export class Workspace {
     this.copyBlocked = on;
     for (const [path, state] of this.states) this.states.set(path, state.update({ effects: this.guard.reconfigure(this.guardExt()) }).state);
     if (this.active) this.view.setState(this.states.get(this.active));
+  }
+
+  applyWrap() {
+    const effects = this.wrapper.reconfigure(wrapExt());
+    for (const [path, state] of this.states) if (path !== this.active) this.states.set(path, state.update({ effects }).state);
+    // dispatch rather than setState, so the open file keeps its scroll position
+    this.view.dispatch({ effects });
   }
 
   /** Replace the whole project. */
@@ -416,6 +431,24 @@ export function fontButtons() {
   apply(size);
   const step = (d) => apply((size = Math.min(32, Math.max(10, size + d))));
   return el('span', {}, el('button', { title: 'Smaller code', onclick: () => step(-2) }, 'A−'), el('button', { title: 'Bigger code', onclick: () => step(2) }, 'A+'));
+}
+
+export function wrapButton() {
+  const button = el('button', {
+    title: 'Wrap long lines in the editors',
+    onclick: () => {
+      wrapOn = !wrapOn;
+      localStorage.setItem('tc:wrap', wrapOn ? '1' : '0');
+      for (const workspace of workspaces) workspace.applyWrap();
+      show();
+    },
+  }, 'Wrap lines');
+  const show = () => {
+    button.className = `toggle${wrapOn ? ' on' : ''}`;
+    button.setAttribute('aria-pressed', wrapOn);
+  };
+  show();
+  return button;
 }
 
 // ---------- zip ----------

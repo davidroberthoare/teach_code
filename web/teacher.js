@@ -1,5 +1,5 @@
 import qrcode from '/vendor/qrcode.js';
-import { el, request, toast, diff, Workspace, Preview, makeDock, fontButtons, downloadZip, pickZip, Chat } from '/common.js';
+import { el, request, toast, diff, Workspace, Preview, makeDock, fontButtons, wrapButton, downloadZip, pickZip, Chat } from '/common.js';
 
 export function startTeacher(socket, roomId, key) {
   let room = { live: null, lessons: [], blockCopy: false };
@@ -322,6 +322,7 @@ export function startTeacher(socket, roomId, key) {
     el('span', { class: 'toggles' }, 'Panels:', ...toggles),
     el('label', {}, blockBox, ' Block copying my code'),
     fontButtons(),
+    wrapButton(),
     el('button', { onclick: () => dock.reset() }, 'Reset layout'),
     el('button', { class: 'primary', onclick: () => showJoin() }, 'Show join link'));
 

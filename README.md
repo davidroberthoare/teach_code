@@ -34,10 +34,12 @@ students. Add one with `npm run new-room`, then restart the server.
 - **Panels:** the top-bar buttons hide and show Lessons, Students and Chat. A hidden panel's button
   turns amber for raised hands or new messages.
   Unread messages from other students also show on the Chat button and in a bar inside the chat.
+- **Wrap lines**: wraps long lines in all your editors. Remembered in this browser.
 - **Show join link**: big URL and QR code. Pick an IP address if the `.local` name fails.
 
 ## Students
 - Type a first name (optional). Work saves automatically **in that browser**, per person and per lesson.
+- **Wrap lines** wraps long lines in both editors.
 - **Download my work** / **Open work** move or back up the current lesson.
 - Work is tied to the exact address used. Always give out the same one (the `.local` link),
   or saved work appears to be missing.
