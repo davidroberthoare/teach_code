@@ -22,12 +22,12 @@ students. Add one with `npm run new-room`, then restart the server.
 
 ## Teacher
 - **Lessons**: click to open, **Go live** appears on hover, **⋯** (or right-click) for Rename, Duplicate
-  (use as a checkpoint), Set starter, Export zip, Hide, Delete. ● = students can reopen it, ○ = hidden.
+  (use as a checkpoint), Set starter, Set default code as starter, Export zip, Hide, Delete. ● = students can reopen it, ○ = hidden.
   Students only see lessons that have been live. Clicking a lesson lets you prepare it privately.
 - **Set starter**: the code students begin with in that lesson. Set it *before* going live:
   anyone who has already opened the lesson keeps what they have.
 - **Students**: click a name to peek (live, read-only). Text you select there is highlighted in
-  their editor. 💬 to chat, ✋ to lower a hand.
+  their editor. **Reset to starter** (in the peek banner) replaces their code for that lesson. 💬 to chat, ✋ to lower a hand.
 - **Block copying my code**: applies to students immediately (a deterrent only).
 - Students see your cursor and selected text highlighted while "Follow teacher" is on or
   they are viewing the same file.

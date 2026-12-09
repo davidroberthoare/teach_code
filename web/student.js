@@ -234,6 +234,12 @@ export async function startStudent(socket, roomId) {
     // Don't pull the student away from what they're typing.
     if (ranges.length && mine.active !== path) toast(`The teacher highlighted something in ${path}`);
   });
+  socket.on('reset', ({ lessonId: id, files }) => {
+    if (id !== myLesson) return;
+    mine.setFiles(files);
+    changed();
+    toast('The teacher reset your code to the starter');
+  });
   socket.on('hand', setHand);
   socket.on('chat', (m) => {
     const fromTeacher = m.from === 'teacher';

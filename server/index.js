@@ -5,7 +5,7 @@ import { networkInterfaces, hostname } from 'node:os';
 import { join, normalize, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
-import { openStore } from './db.js';
+import { openStore, SKELETON } from './db.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const webDir = join(root, 'web');
@@ -228,6 +228,7 @@ io.on('connection', (socket) => {
       if (l.id === room.live) throw new Error('The live lesson cannot be hidden');
       l.shown = false;
     } else if (action === 'starter') l.starter = Object.fromEntries(Object.entries(l.files).map(([p, f]) => [p, f.text]));
+    else if (action === 'starter-default') l.starter = { ...SKELETON };
     else if (action === 'delete') {
       if (l.id === room.live) throw new Error('The live lesson cannot be deleted');
       entry.remove(l.id);
@@ -261,6 +262,13 @@ io.on('connection', (socket) => {
   on('t:mark', 'teacher', ({ lessonId, path, ranges }) => {
     const ok = Array.isArray(ranges) && ranges.length <= 20 && ranges.every((r) => Array.isArray(r) && r.length === 2 && r.every(Number.isInteger));
     if (ok && socket.data.peek) io.to(to(`s:${socket.data.peek}`)).emit('mark', { lessonId: str(lessonId, 20), path: str(path, 60), ranges });
+  });
+
+  // Replace the peeked student's code for a lesson with its starter. The student's browser owns the
+  // work, so this is a push; their next save/peek update reflects it back.
+  on('t:reset', 'teacher', ({ clientId, lessonId }) => {
+    const l = getLesson(lessonId);
+    for (const s of theirSockets(clientId)) s.emit('reset', { lessonId: l.id, files: l.starter });
   });
 
   on('t:kick', 'teacher', ({ clientId }) => {

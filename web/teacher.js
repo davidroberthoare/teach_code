@@ -128,7 +128,12 @@ export function startTeacher(socket, roomId, key) {
   }
   const peekCode = new Workspace({ readOnly: true, onCursor: sendMark });
   const peekPreview = new Preview(() => peekCode.files());
-  const peekBanner = el('div', { class: 'peek-banner' });
+  const resetButton = el('button', { onclick: () => {
+    if (!peekId || !peekLesson) return;
+    if (confirm(`Replace ${nameOf(peekId)}’s code with the starter code? Their current code will be lost.`)) socket.emit('t:reset', { clientId: peekId, lessonId: peekLesson });
+  } }, 'Reset to starter');
+  const peekText = el('span');
+  const peekBanner = el('div', { class: 'peek-banner' }, peekText, ' ', resetButton);
   const peekEl = el('div', { class: 'peek' }, peekBanner, el('div', {}, peekCode.el), el('div', {}, peekPreview.el), el('div', {}, peekPreview.consoleEl));
   let peekLesson = null;
 
@@ -181,7 +186,7 @@ export function startTeacher(socket, roomId, key) {
     peekPreview.holder.replaceChildren();
     peekPreview.log.replaceChildren();
     const title = `Peek: ${nameOf(clientId)}`;
-    peekBanner.textContent = `👁 Viewing ${nameOf(clientId)}’s work (read-only)`;
+    peekText.textContent = `👁 Viewing ${nameOf(clientId)}’s work (read-only)`;
     dock.elements.set('peek', peekEl);
     const existing = dock.api.getPanel('peek');
     if (existing) {
@@ -275,6 +280,10 @@ export function startTeacher(socket, roomId, key) {
         await lessonAction('starter', { id: l.id });
         toast('Starter code saved');
       })),
+      item('Set default code as starter', () => {
+        if (!confirm(`Give students the default blank page as the starting point of "${l.name}"?`)) return;
+        lessonAction('starter-default', { id: l.id }).then(() => toast('Starter code set to default'));
+      }),
       item('Export zip', opened(() => downloadZip(l.name, code.files()))),
       l.shown && !live ? item('Hide from students', () => lessonAction('hide', { id: l.id })) : null,
       live ? null : item('Delete…', () => confirm(`Delete "${l.name}" for good?`) && lessonAction('delete', { id: l.id }), 'danger'));

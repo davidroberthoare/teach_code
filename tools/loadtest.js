@@ -112,6 +112,10 @@ try {
   const copy = await act('duplicate', { id: hidden });
   await act('rename', { id: copy.id, name: 'renamed' });
   await act('starter', { id: copy.id });
+  await act('starter-default', { id: copy.id });
+  const resetGot = new Promise((r) => students[3].s.once('reset', r));
+  teacher.emit('t:reset', { clientId: 'c3', lessonId: copy.id });
+  assert.ok((await resetGot).files['index.html'], 'reset sends starter files');
   await act('live', { id: copy.id });
   await act('live', { id: t.live });
   await act('hide', { id: copy.id });
