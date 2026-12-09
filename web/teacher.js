@@ -326,9 +326,15 @@ export function startTeacher(socket, roomId, key) {
   const status = el('span', { class: 'status' }, 'connecting…');
   const blockBox = el('input', { type: 'checkbox', onchange: () => socket.emit('t:settings', { blockCopy: blockBox.checked }) });
   const title = el('strong', {});
+  let beforeDefault = null;
+  const defaultButton = el('button', { title: 'Edit the code that new lessons start from', onclick: () => {
+    if (openId === 'default') openLesson(room.lessons.some((l) => l.id === beforeDefault) ? beforeDefault : room.live);
+    else { beforeDefault = openId; openLesson('default'); }
+  } });
   document.getElementById('top').append(
     title, status, el('span', { class: 'grow' }),
     el('span', { class: 'toggles' }, 'Panels:', ...toggles),
+    defaultButton,
     el('label', {}, blockBox, ' Block copying my code'),
     fontButtons(),
     wrapButton(),
@@ -360,7 +366,9 @@ export function startTeacher(socket, roomId, key) {
 
   function render() {
     const lesson = room.lessons.find((l) => l.id === openId);
-    title.textContent = lesson ? `${lesson.name}${openId === room.live ? ' (live)' : ' (students are on another lesson)'}` : '';
+    defaultButton.classList.toggle('primary', openId === 'default');
+    defaultButton.textContent = openId === 'default' ? '← Back to lessons' : 'Edit default code';
+    title.textContent = openId === 'default' ? 'Default code – the template for new lessons and “Set default code as starter”' : lesson ? `${lesson.name}${openId === room.live ? ' (live)' : ' (students are on another lesson)'}` : '';
     blockBox.checked = room.blockCopy;
     renderLessons();
     renderStudents();
@@ -387,7 +395,7 @@ export function startTeacher(socket, roomId, key) {
   socket.on('disconnect', () => (status.textContent = 'disconnected – reconnecting…'));
   socket.on('room', (next) => {
     room = next;
-    if (loaded && !room.lessons.some((l) => l.id === openId)) openLesson(room.live);
+    if (loaded && openId !== 'default' && !room.lessons.some((l) => l.id === openId)) openLesson(room.live);
     else render();
   });
   socket.on('roster', (list) => { roster = list; renderStudents(); renderChat(); renderToggles(); });

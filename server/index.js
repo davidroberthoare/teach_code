@@ -5,7 +5,7 @@ import { networkInterfaces, hostname } from 'node:os';
 import { join, normalize, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
-import { openStore, SKELETON } from './db.js';
+import { openStore } from './db.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const webDir = join(root, 'web');
@@ -142,7 +142,7 @@ io.on('connection', (socket) => {
   });
 
   const getLesson = (id) => {
-    const l = here().lessons.get(id);
+    const l = id === 'default' && socket.data.role === 'teacher' ? here().defaults : here().lessons.get(id);
     if (!l || (socket.data.role !== 'teacher' && !l.shown)) throw new Error('No such lesson');
     return l;
   };
@@ -204,6 +204,7 @@ io.on('connection', (socket) => {
     const entry = here();
     const { room, lessons } = entry;
     const title = str(name, 60).trim();
+    if (id === 'default') throw new Error('The default code is not a lesson');
     if (action === 'create' || action === 'duplicate' || action === 'import') {
       let l;
       if (action === 'duplicate') {
@@ -228,7 +229,7 @@ io.on('connection', (socket) => {
       if (l.id === room.live) throw new Error('The live lesson cannot be hidden');
       l.shown = false;
     } else if (action === 'starter') l.starter = Object.fromEntries(Object.entries(l.files).map(([p, f]) => [p, f.text]));
-    else if (action === 'starter-default') l.starter = { ...SKELETON };
+    else if (action === 'starter-default') l.starter = here().defaultTexts();
     else if (action === 'delete') {
       if (l.id === room.live) throw new Error('The live lesson cannot be deleted');
       entry.remove(l.id);

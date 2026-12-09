@@ -113,6 +113,11 @@ try {
   await act('rename', { id: copy.id, name: 'renamed' });
   await act('starter', { id: copy.id });
   await act('starter-default', { id: copy.id });
+  assert.ok(!(await ask(teacher, 't:lesson', { action: 'live', id: 'default' })).error === false, 'default cannot go live');
+  assert.ok((await ask(students[0].s, 'lesson:get', { id: 'default' })).error, 'students cannot read default code');
+  assert.ok(!(await ask(teacher, 't:file', { lessonId: 'default', path: 'script.js', text: 'console.log("mine");' })).error);
+  const fresh = await act('create', { name: 'from default' });
+  assert.equal((await ask(teacher, 'lesson:get', { id: fresh.id })).files['script.js'].text, 'console.log("mine");');
   const resetGot = new Promise((r) => students[3].s.once('reset', r));
   teacher.emit('t:reset', { clientId: 'c3', lessonId: copy.id });
   assert.ok((await resetGot).files['index.html'], 'reset sends starter files');

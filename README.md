@@ -26,6 +26,8 @@ students. Add one with `npm run new-room`, then restart the server.
   Students only see lessons that have been live. Clicking a lesson lets you prepare it privately.
 - **Set starter**: the code students begin with in that lesson. Set it *before* going live:
   anyone who has already opened the lesson keeps what they have.
+- **Edit default code** (toolbar toggle): opens the room's default files in the editor. New lessons and
+  **Set default code as starter** copy from it; existing lessons are unchanged. Students never see it.
 - **Students**: click a name to peek (live, read-only). Text you select there is highlighted in
   their editor. **Reset to starter** (in the peek banner) replaces their code for that lesson. 💬 to chat, ✋ to lower a hand.
 - **Block copying my code**: applies to students immediately (a deterrent only).
