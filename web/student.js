@@ -92,13 +92,13 @@ export async function startStudent(socket, roomId) {
   chat.header.append('Only you and the teacher see this.');
 
   const dock = makeDock(document.getElementById('dock'), [
-    { id: 'theirs', title: "Teacher's code", element: theirs.el },
-    { id: 'theirPreview', title: "Teacher's preview", element: theirPreview.el, position: { referencePanel: 'theirs', direction: 'right' }, width: Math.round(innerWidth * 0.4) },
-    { id: 'mine', title: 'My code', element: mine.el, position: { direction: 'below' }, height: Math.round(innerHeight * 0.45) },
-    { id: 'myPreview', title: 'My preview', element: myPreview.el, position: { referencePanel: 'mine', direction: 'right' }, width: Math.round(innerWidth * 0.4) },
-    { id: 'myConsole', title: 'My console', element: myPreview.consoleEl, position: { referencePanel: 'myPreview', direction: 'within' }, inactive: true },
+    { id: 'theirs', tone: 'teacher', title: "Teacher's code", element: theirs.el },
+    { id: 'theirPreview', tone: 'teacher', title: "Teacher's preview", element: theirPreview.el, position: { referencePanel: 'theirs', direction: 'right' }, width: Math.round(innerWidth * 0.4) },
+    { id: 'mine', tone: 'mine', title: 'My code', element: mine.el, position: { direction: 'below' }, height: Math.round(innerHeight * 0.45) },
+    { id: 'myPreview', tone: 'mine', title: 'My preview', element: myPreview.el, position: { referencePanel: 'mine', direction: 'right' }, width: Math.round(innerWidth * 0.4) },
+    { id: 'myConsole', tone: 'mine', title: 'My console', element: myPreview.consoleEl, position: { referencePanel: 'myPreview', direction: 'below' }, height: 160 },
     { id: 'chat', title: 'Chat', element: chat.el, position: { referencePanel: 'myPreview', direction: 'within' }, inactive: true },
-    { id: 'theirConsole', title: "Teacher's console", element: theirPreview.consoleEl, position: { referencePanel: 'theirPreview', direction: 'within' }, inactive: true },
+    { id: 'theirConsole', tone: 'teacher', title: "Teacher's console", element: theirPreview.consoleEl, position: { referencePanel: 'theirPreview', direction: 'below' }, height: 160 },
   ], `tc:${roomId}:layout:student`);
 
   // The page's <title> names the preview tab.

@@ -332,7 +332,8 @@ export function makeDock(container, panels, storageKey) {
     theme: themeLight,
     defaultRenderer: 'always', // keeps previews from reloading when tabs change
     createComponent: ({ id }) => {
-      const element = el('div', { class: 'pane' });
+      const tone = panels.find((p) => p.id === id)?.tone;
+      const element = el('div', { class: `pane${tone ? ` tone-${tone}` : ''}` });
       return { element, init: () => { const body = elements.get(id); if (body) element.append(body); } };
     },
     createTabComponent: ({ name }) => {
@@ -351,6 +352,8 @@ export function makeDock(container, panels, storageKey) {
       if (name !== 'fixed') return undefined;
       const element = el('div', { class: 'fixed-tab' });
       return { element, init: ({ title, api: tabApi }) => {
+        const tone = panels.find((p) => p.id === tabApi.id)?.tone;
+        if (tone) element.classList.add(`tone-${tone}`);
         element.textContent = title;
         tabApi.onDidTitleChange((e) => (element.textContent = e.title));
       } };
