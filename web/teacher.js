@@ -106,6 +106,9 @@ export function startTeacher(socket, roomId, key) {
     },
   });
 
+  // The page's <title> names the preview tab.
+  preview.onTitle = (t) => dock.api.getPanel('preview')?.api.setTitle(t ? t.slice(0, 30) : 'My preview');
+
   const lessonsEl = el('div', { class: 'list' });
   const studentsEl = el('div', { class: 'list' });
   const chat = new Chat((text) => socket.emit('chat', { to: chatWith, text }, (r) => r?.error && toast(r.error)));

@@ -101,6 +101,9 @@ export async function startStudent(socket, roomId) {
     { id: 'theirConsole', title: "Teacher's console", element: theirPreview.consoleEl, position: { referencePanel: 'theirPreview', direction: 'within' }, inactive: true },
   ], `tc:${roomId}:layout:student`);
 
+  // The page's <title> names the preview tab.
+  myPreview.onTitle = (t) => dock.api.getPanel('myPreview')?.api.setTitle(t ? t.slice(0, 30) : 'My preview');
+
   // ---------- header ----------
   const status = el('span', { class: 'status' }, 'connecting…');
   const saved = el('span', { class: 'muted' });

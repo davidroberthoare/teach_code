@@ -305,7 +305,9 @@ export class Preview {
     clearTimeout(this.timer);
     const frame = el('iframe', { title: 'preview' });
     frame.setAttribute('sandbox', 'allow-scripts allow-modals allow-forms allow-popups');
-    frame.srcdoc = buildPage(this.getFiles());
+    const files = this.getFiles();
+    frame.srcdoc = buildPage(files);
+    this.onTitle?.(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(files['index.html'] ?? '')?.[1].replace(/\s+/g, ' ').trim() || null);
     this.log.replaceChildren();
     this.holder.replaceChildren(frame);
     this.frame = frame;
@@ -348,7 +350,10 @@ export function makeDock(container, panels, storageKey) {
       }
       if (name !== 'fixed') return undefined;
       const element = el('div', { class: 'fixed-tab' });
-      return { element, init: ({ title }) => (element.textContent = title) };
+      return { element, init: ({ title, api: tabApi }) => {
+        element.textContent = title;
+        tabApi.onDidTitleChange((e) => (element.textContent = e.title));
+      } };
     },
   });
   const defaults = () => {
